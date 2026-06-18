@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Steam Price Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #171a21;
+            color: white;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #66c0f4;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .game-header,
+        .chart-box {
+            background: #1b2838;
+            border: 1px solid #2a475e;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .detail-image {
+            width: 100%;
+            max-height: 280px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .game-title {
+            margin: 0;
+            color: #66c0f4;
+            font-size: 34px;
+        }
+
+        .info-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: #2a475e;
+            padding: 15px 20px;
+            border-radius: 10px;
+        }
+
+        .info-label {
+            font-size: 14px;
+            color: #b8b6b4;
+        }
+
+        .info-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .history-title {
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1b2838;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #2a475e;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #31485d;
+        }
+
+        tr:hover {
+            background: #22384d;
+        }
+
+        .empty {
+            text-align: center;
+            color: #aaa;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <a class="back" href="/dashboard">
+        ← Voltar para o Dashboard
+    </a>
+
+    <div class="game-header">
+
+        <img class="detail-image"
+             th:src="${game.imageUrl}"
+             alt="Imagem do jogo">
+
+        <h1 class="game-title"
+            th:text="${game.name}">
+            Nome do jogo
+        </h1>
+
+        <div class="info-row">
+
+    <div class="info-box">
+        <div class="info-label">Menor preço histórico</div>
+        <div class="info-value" th:text="'R$ ' + ${lowestPrice}"></div>
+    </div>
+
+    <div class="info-box">
+        <div class="info-label">Maior preço histórico</div>
+        <div class="info-value" th:text="'R$ ' + ${highestPrice}"></div>
+    </div>
+
+    <div class="info-box">
+        <div class="info-label">Economia máxima</div>
+        <div class="info-value"
+             th:text="${#numbers.formatDecimal(maxDiscountPercentage, 1, 2)} + '%'">
+        </div>
+    </div>
+
+            <div class="info-box">
+                <div class="info-label">Preço atual</div>
+                <div class="info-value"
+                     th:text="'R$ ' + ${game.currentPrice}">
+                </div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-label">Steam App ID</div>
+                <div class="info-value"
+                     th:text="${game.steamAppId}">
+                </div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-label">Registros históricos</div>
+                <div class="info-value"
+                     th:text="${history.size()}">
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <h2 class="history-title">
+        Gráfico de preços
+    </h2>
+
+    <div class="chart-box" th:if="${!#lists.isEmpty(history)}">
+        <canvas id="priceChart"></canvas>
+    </div>
+
+    <h2 class="history-title">
+        Histórico de preços
+    </h2>
+
+    <p class="empty"
+       th:if="${#lists.isEmpty(history)}">
+        Nenhum histórico encontrado.
+    </p>
+
+    <table th:if="${!#lists.isEmpty(history)}">
+        <thead>
+        <tr>
+            <th>Preço</th>
+            <th>Data da coleta</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="item : ${history}">
+            <td th:text="'R$ ' + ${item.price}"></td>
+            <td th:text="${#temporals.format(item.collectedAt, 'dd/MM/yyyy HH:mm')}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script th:inline="javascript">
+    const historyData = /*[[${history}]]*/ [];
+
+    const labels = historyData.map(item =>
+        item.collectedAt.replace('T', ' ').substring(0, 16)
+    );
+
+    const prices = historyData.map(item => item.price);
+
+    const ctx = document.getElementById('priceChart');
+
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Preço (R$)',
+                    data: prices,
+                    borderWidth: 3,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'white'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: 'white'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: 'white'
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Steam Price Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #171a21;
+            color: white;
+            margin: 0;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        input {
+            padding: 12px;
+            border-radius: 6px;
+            border: none;
+            width: 220px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 6px;
+            background: #66c0f4;
+            color: #0b1a24;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #8fd3ff;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #1b2838;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2a475e;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #66c0f4;
+        }
+
+        .price {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #aaa;
+        }
+
+        .details-button {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 14px;
+            background: #66c0f4;
+            color: #0b1a24;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .details-button:hover {
+            background: #8fd3ff;
+        }
+        .game-image {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }   
+         .delete-button {
+            margin-top: 10px;
+            padding: 10px 14px;
+            background: #c0392b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+         .delete-button:hover {
+            background: #e74c3c;
+        } 
+
+        .stats {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-box {
+    background: #1b2838;
+    border: 1px solid #2a475e;
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 220px;
+    text-align: center;
+}
+
+.stat-box h3 {
+    margin: 0;
+    color: #66c0f4;
+}
+
+.stat-box span {
+    display: block;
+    margin-top: 10px;
+    font-size: 28px;
+    font-weight: bold;
+}
+.last-update {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #b8b6b4;
+    font-size: 16px;
+}
+    </style>
+</head>
+
+<body>
+
+<h1>🎮 Steam Price Tracker</h1>
+
+<div class="stats">
+
+    <div class="stat-box">
+        <h3>Jogos monitorados</h3>
+        <span th:text="${totalGames}"></span>
+    </div>
+
+    <div class="stat-box">
+        <h3>Registros históricos</h3>
+        <span th:text="${totalHistoryRecords}"></span>
+    </div>
+
+</div>
+
+<div class="last-update"
+     th:if="${lastUpdate != null}">
+
+    Última atualização:
+    <span th:text="${#temporals.format(lastUpdate.collectedAt, 'dd/MM/yyyy HH:mm')}"></span>
+
+</div>
+
+<div class="actions">
+    <form action="/dashboard/import" method="post">
+    <input type="text"
+           name="name"
+           placeholder="Digite o nome do jogo"
+           required>
+
+    <button type="submit">
+        Buscar jogo
+    </button>
+</form>
+
+    <form action="/dashboard/update-prices" method="post">
+        <button type="submit">
+            Atualizar preços
+        </button>
+    </form>
+</div>
+
+<p class="empty" th:if="${#lists.isEmpty(games)}">
+    Nenhum jogo cadastrado ainda.
+</p>
+
+<div class="cards">
+
+    <div class="card" th:each="game : ${games}">
+
+        <img class="game-image"
+        th:src="${game.imageUrl}"
+        alt="Imagem do jogo">
+
+        <h2 th:text="${game.name}"></h2>
+
+        <p>
+            <strong>Steam App ID:</strong>
+            <span th:text="${game.steamAppId}"></span>
+        </p>
+
+        <p>
+            <strong>ID interno:</strong>
+            <span th:text="${game.id}"></span>
+        </p>
+
+        <div class="price"
+             th:text="'R$ ' + ${game.currentPrice}">
+        </div>
+
+        <a class="details-button"
+           th:href="@{'/game/' + ${game.steamAppId}}">
+            Ver histórico
+        </a>
+        <form th:action="@{'/dashboard/delete/' + ${game.steamAppId}}"
+      method="post"
+      onsubmit="return confirm('Deseja realmente excluir este jogo?');">
+
+    <button class="delete-button"
+            type="submit">
+        Excluir
+    </button>
+
+</form>
+
+    </div>
+
+</div>
+
+</body>
+</html>
